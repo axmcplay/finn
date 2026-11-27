@@ -1,0 +1,7 @@
+# Números con forma de tarjeta que son inventados y viven en los tests y generadores de PDF.
+# El candado (.githooks/pre-commit) los deja pasar; cualquier otro número de 16 dígitos se bloquea.
+# Agrega aquí solo números que tú inventaste.
+4152313099991234
+4152313800123456
+4524123400001111
+4524123456789012

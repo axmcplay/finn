@@ -1,0 +1,30 @@
+# IDE
+.idea/
+
+# Python
+__pycache__/
+*.pyc
+*.egg-info/
+.coverage
+dist/
+build/
+
+# Environment
+.venv/
+venv/
+
+# Project
+*.pdf
+transactions.csv
+/docs/plans/
+
+# Datos personales — nunca subir
+Estados de cuenta/
+*.pdf
+*.csv
+.DS_Store
+.venv/
+data/
+
+# Claude Code: local settings stay local; .claude/skills/ is part of Finn
+.claude/settings.local.json

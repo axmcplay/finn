@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Instala Finn en esta carpeta: Python (.venv), el candado de git y la vista web.
+#   ./instalar          para usar Finn
+#   ./instalar --dev    además, herramientas para cambiar el código (pytest, ruff, mypy)
+set -euo pipefail
+cd "$(dirname "$0")"
+
+extras=""
+[[ "${1:-}" == "--dev" ]] && extras="[dev]"
+
+say() { printf '\n\033[1m%s\033[0m\n' "$1"; }
+
+say "1/3 Python"
+if command -v uv >/dev/null 2>&1; then
+  [[ -x .venv/bin/python ]] || uv venv --quiet --python 3.12 .venv
+  uv pip install --quiet --python .venv/bin/python -e ".${extras}"
+else
+  py=""
+  for candidate in python3.13 python3.12 python3.11 python3.10 python3; do
+    if command -v "$candidate" >/dev/null 2>&1 \
+      && "$candidate" -c 'import sys; sys.exit(sys.version_info < (3, 10))' 2>/dev/null; then
+      py="$candidate"; break
+    fi
+  done
+  if [[ -z "$py" ]]; then
+    echo "Finn necesita Python 3.10 o más. La forma más fácil de tenerlo en Mac:" >&2
+    echo "    brew install uv" >&2
+    echo "y vuelve a correr ./instalar" >&2
+    exit 1
+  fi
+  [[ -x .venv/bin/python ]] || "$py" -m venv .venv
+  .venv/bin/python -m pip install --quiet --upgrade pip
+  .venv/bin/python -m pip install --quiet -e ".${extras}"
+fi
+echo "✓ Finn instalado en .venv"
+
+say "2/3 Candado de privacidad"
+if [[ -d .git ]]; then
+  git config core.hooksPath .githooks
+  echo "✓ git no dejará subir tus estados de cuenta ni tus datos"
+else
+  echo "· No es un repositorio de git; nada que proteger."
+fi
+
+say "3/3 Vista web"
+if command -v pnpm >/dev/null 2>&1; then
+  pnpm --dir web install --silent
+  echo "✓ Lista: .venv/bin/finn web"
+else
+  echo "· Falta pnpm (brew install node pnpm). Finn funciona sin la vista web."
+fi
+
+say "Revisión"
+.venv/bin/finn doctor || true
+
+say "Listo. Abre esta carpeta en Claude Code y escribe /finn-inicio"

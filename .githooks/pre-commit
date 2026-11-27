@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Finn: never commit personal data, even if someone edits .gitignore.
+# Blocks staged files under data/, "Estados de cuenta/" and web/data/, any PDF, CSV or SQLite file,
+# and added lines that look like a full card number (except the invented ones in numeros-de-prueba).
+set -euo pipefail
+
+blocked=$(git diff --cached --name-only --diff-filter=ACMR | grep -E \
+  '^(data/|Estados de cuenta/|web/data/)|\.(pdf|PDF|csv|db|sqlite3?)$' \
+  | grep -vE '^tests/fixtures/pdfs/\.gitkeep$' || true)
+
+allowed="$(dirname "$0")/numeros-de-prueba"
+cards=$(git diff --cached -U0 --diff-filter=ACMR -- . ':!*.lock' ':!*lock.yaml' \
+  | grep -E '^\+' | grep -vE '^\+\+\+' \
+  | grep -oE '(^|[^0-9])[0-9]{4}[ -]?[0-9]{4}[ -]?[0-9]{4}[ -]?[0-9]{4}([^0-9]|$)' \
+  | tr -cd '0-9\n' | sort -u \
+  | grep -vxF -f <(grep -E '^[0-9]{16}$' "$allowed" 2>/dev/null || true) || true)
+
+if [[ -n "$blocked" || -n "$cards" ]]; then
+  echo "✗ Finn bloqueó el commit: parece incluir datos personales." >&2
+  [[ -n "$blocked" ]] && { echo "  Archivos:" >&2; echo "$blocked" | sed 's/^/    /' >&2; }
+  if [[ -n "$cards" ]]; then
+    echo "  Hay líneas con algo que parece un número de tarjeta:" >&2
+    echo "$cards" | sed -E 's/^.*(.{4})$/    termina en \1/' >&2
+    echo "  Si es inventado para un test, agrégalo a .githooks/numeros-de-prueba." >&2
+  fi
+  echo "  Sácalos del commit con: git rm --cached <archivo>" >&2
+  exit 1
+fi
